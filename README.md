@@ -1,6 +1,7 @@
 # mrock - umbrella library
 
 mrock is an umbrella C++20 project that bundles three subprojects: `iEoM`, `symbolic_operators`, and `utility`, and provides a common header/interface target and build integration. 
+As of writing this, the development is still ongoing.
 
 ## Requirements
 
