@@ -2,7 +2,7 @@
 #define MROCK_SYMBOLIC_OPERATORS_INCLUDE_MROCK_SYMBOLIC_OPERATORS_WICKOPERATORTEMPLATE_HPP
 /**
  * @file WickOperatorTemplate.hpp
- * @brief Defines templates for creating  Wick operators from a set of normal operators.
+ * @brief Defines templates that map pairs of normal operators to Wick expectation-value operators.
  */
 
 #include "IndexWrapper.hpp"
@@ -20,28 +20,29 @@ namespace mrock::symbolic_operators {
 
 /**
  * @struct IndexComparison
- * @brief A structure for comparing indices. E.g. <n_k> merely requires that the spin indices of the composing operators
- * are identical, but <f_k> requires the first index to be spin down.
+ * @brief Describes the index constraints for a Wick-operator template.
+ *
+ * For example, \f$\langle n_k\rangle\f$ requires matching spin indices, while
+ * \f$\langle f_k\rangle\f$ fixes the two spins to opposite values.
  */
 struct IndexComparison {
-    bool any_identical;                  ///< Indicates if any identical indices are accepted.
+    bool any_identical;                  ///< If true, the corresponding indices must match.
     Index base{Index::UndefinedIndex};   ///< The base index.
     Index other{Index::UndefinedIndex};  ///< The other index.
 };
 
 /**
- * @brief Convenience definiton of an \c IndexComparison for pair creation/annihilation operators (c c)
+ * @brief Convenience definition of an \c IndexComparison for pair creation/annihilation operators.
  *
- * Note that the pair annihilation operator is defined as f_k := c_(-k,down) c_(k,up).
- * Therefore, the 'base operatore' is the second one in the expression c_(k,up),
- * and we have to give the index of the second operator first. */
+ * The pair annihilation operator is defined as \f$f_k := c_{-k,\downarrow}c_{k,\uparrow}\f$.
+ * The base operator is the second one in the expression, so its index is specified first. */
 inline constexpr IndexComparison SC_Comparison{
     false,          /* The indices (here only spins), must be fixed */
     Index::SpinUp,  /* The base index must be SpinUp */
     Index::SpinDown /* The other index must be SpinDown */
 };
 /**
- * @brief Convenience definiton of an \c IndexComparison for number-like operators (c^dagger c)
+ * @brief Convenience definition of an \c IndexComparison for number-like operators.
  */
 inline constexpr IndexComparison Num_Comparison{
     true /* The indices (here: spins) of both operators must be equal, but no other restriction is placed */
@@ -142,9 +143,9 @@ struct TemplateResult {
     inline void add_index_delta(const KroneckerDelta<Index>& index);
 
     /**
-     * @brief Creates a branch in the results vector.
+     * @brief Duplicates the current results to create a branch.
      *
-     * @return std::size_t The size of the current results vector.
+     * @return The starting index of the newly appended branch.
      */
     std::size_t create_branch();
 
@@ -176,11 +177,11 @@ struct WickOperatorTemplate {
     OperatorType type;                             ///< The type of the operator.
 
     /**
-     * @brief Creates a WickOperator from two operators if possible.
+     * @brief Generates the valid Wick-operator results for a pair of normal operators.
      *
      * @param left The left operator.
      * @param right The right operator.
-     * @return TemplateResult The result of the creation.
+     * @return The generated results, or an empty result if the pair does not match this template.
      */
     TemplateResult create_from_operators(const Operator& left, const Operator& right) const;
 

@@ -65,11 +65,11 @@ protected:
 public:
     IntFractional multiplicity;             ///< Multiplicity of the term.
     std::vector<Coefficient> coefficients;  ///< Coefficients of the term.
-    SumContainer sums;                      ///< Sum container for the term. Contains e.g. \sum_{k,l} \sum_{sigma}
+    SumContainer sums;                      ///< Sum container for the term, e.g. \f$\sum_{k,l}\sum_\sigma\f$.
     std::vector<KroneckerDelta<Momentum>> delta_momenta;  ///< Kronecker delta for momenta.
     std::vector<KroneckerDelta<Index>> delta_indices;     ///< Kronecker delta for indices.
     std::vector<tOperatorType>
-        operators;  ///< Operators in the term, if empty the term is considered to contain the identiy operator
+        operators;  ///< Operators in the term; if empty, the operator part is the identity.
 
     /**
      * @brief Default constructor.
@@ -143,7 +143,6 @@ public:
      * @brief Constructs a Term with no summations and no coefficient
      *
      * @param _multiplicity The multiplicity of the term
-     * @param _coefficient The coefficient
      * @param _operators The operators
      */
     explicit AbstractTerm(const IntFractional& _multiplicity,

@@ -45,13 +45,13 @@ public:
     WickOrderedTerm(const WickTerm& base);
 
     /**
-     * @brief Constructs a Term with a summation over momenta and spins and a coefficient
+     * @brief Constructs a WickOrderedTerm from its term data, Wick expression, and expectation values.
      *
      * @param _multiplicity The _multiplicity of the term
      * @param _coefficient The coefficient
      * @param _sums The sums
-     * @param _wick_operator_string The operators of the term, i.e., :cccc... :
-     * @param _expectation_values The expectation values, i.e., <cc> ...
+     * @param _wick_operator_string The ordered operators inside the Wick-ordering delimiters.
+     * @param _expectation_values The Wick expectation-value operators, e.g. \f$\langle cc\rangle\f$.
      */
     WickOrderedTerm(const IntFractional& _multiplicity,
                     const Coefficient& _coefficient,
@@ -63,66 +63,71 @@ public:
      * @brief Constructs a WickOrderedTerm object using the coefficients, sums, etc provided from a base
      * WickOrderedTerm, while ignoring the Wick expression of the base term.
      *
-     * @param base The base WickTerm object.
+     * @param base The source term; its \c wick_expression is not copied.
      */
     static WickOrderedTerm from_wick_term_skip_wick_expression(const WickOrderedTerm& base);
 
     /**
-     * @brief Transforms the expectation values into Coefficient objects and fills the operators of the term
-     * with the WickOrderedExpression.
+     * @brief Converts this object to a regular Term.
      *
-     * @return The resulting Term object
+     * The Wick expression becomes the term's operator sequence, and each expectation-value operator becomes a
+     * coefficient whose name is formed using \c base.
+     *
+     * @param base Prefix used when naming coefficients created from expectation values.
+     * @return The resulting Term.
      */
     Term to_term(const std::string& base) const;
 
     /**
-     * @brief Permutes the operator string in wick_expression such that all creation operators are on the left,
-     * and all annihilation operators on the right. The function keeps track of sign changes due to fermionic exchange.
-     * No new terms are generated because the operators anticommute under Wick-ordering.
+     * @brief Moves all creation operators in the Wick expression to the left of the annihilation operators.
      *
-     * @return Returns true if everything ran successfully.
-     * Returns false if two identical fermionic creation or annihilation operators exist in the term.
+     * Tracks fermionic sign changes. All operators in the expression must be fermions; no additional terms are
+     * generated. Returns false if the expression contains identical creation or annihilation operators.
+     *
+     * @return true if the reordering succeeds, or false if identical fermionic operators make the expression vanish.
      */
     bool creation_operators_to_the_left();
 
     /**
-     * @brief Includes a template result in the term.
+     * @brief Adds a template result's operator and index deltas to the term and multiplies its multiplicity by the
+     * result factor.
      *
      * @param result The TemplateResult::SingleResult to include.
      */
     void include_template_result(const TemplateResult::SingleResult& result);
 
     /**
-     * @brief Resolves the deltas in the term.
+     * @brief Resolves the momentum and index deltas in the term.
+     * @return true if the deltas are consistent and resolved; false if they make the term vanish.
      */
     bool resolve_deltas();
 
     /**
-     * @brief Discards momenta that are zero from the term.
+     * @brief Removes zero-valued contributions from momenta in the term and its Wick expression.
      */
     void discard_zero_momenta();
 
     /**
-     * @brief Sorts the operators in the term.
+     * @brief Sorts expectation-value operators and the momentum and spin summation indices.
      */
     void sort();
 
     /**
-     * @brief Returns true if the term is bilinear
+     * @brief Returns true if the Wick expression is empty.
      *
-     * @return true if the term is bilinear
+     * @return true if the term has no operators in its Wick expression.
      */
     bool is_identity() const noexcept;
 
     /**
-     * @brief Returns true if the term is bilinear
+     * @brief Returns true if the Wick expression contains exactly two operators.
      *
-     * @return true if the term is bilinear
+     * @return true if the Wick expression is bilinear.
      */
     bool is_bilinear() const noexcept;
 
     /**
-     * @brief Returns true if the term is quartic
+     * @brief Returns true if the Wick expression contains exactly four operators.
      *
      * @return true if the term is quartic
      */

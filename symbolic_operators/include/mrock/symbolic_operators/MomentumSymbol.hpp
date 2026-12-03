@@ -62,7 +62,6 @@ struct MomentumSymbol {
 
         /**
          * @brief Compares two name_type objects.
-         * @param other The other name_type object to compare with.
          * @return The result of the comparison.
          */
         constexpr std::strong_ordering operator<=>(const name_type&) const noexcept = default;
@@ -116,7 +115,6 @@ struct MomentumSymbol {
 
     /**
      * @brief Compares two MomentumSymbol objects.
-     * @param other The other MomentumSymbol object to compare with.
      * @return The result of the comparison.
      */
     constexpr std::strong_ordering operator<=>(const MomentumSymbol&) const noexcept = default;
@@ -125,8 +123,7 @@ struct MomentumSymbol {
 constexpr static MomentumSymbol::name_type PLACEHOLDER_SYMBOL = MomentumSymbol::name_type{'?'};
 
 /**
- * @concept MrockStringAddable
- * @brief Specifies that a type can be added to a std::string and result in a std::string.
+ * @brief Concept for types that can be added to a \c std::string to produce a \c std::string.
  * @tparam T The type being checked.
  */
 template <typename T>
@@ -135,16 +132,14 @@ concept MrockStringAddable = requires(std::string s, T x) {
 };
 
 /**
- * @concept MrockValidForVectorWrap
- * @brief Specifies that a type can be wrapped with vector notation, excluding MomentumSymbol::name_type.
+ * @brief Concept for types that can be wrapped with vector notation, excluding MomentumSymbol::name_type.
  * @tparam T The type being checked.
  */
 template <typename T>
 concept MrockValidForVectorWrap = MrockStringAddable<T> && (!std::same_as<MomentumSymbol::name_type, T>);
 
 /**
- * @concept MrockHasToString
- * @brief Specifies that a type has a valid std::to_string implementation.
+ * @brief Concept for types with a valid \c std::to_string implementation.
  * @tparam T The type being checked.
  */
 template <typename T>

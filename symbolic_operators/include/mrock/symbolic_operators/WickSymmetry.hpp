@@ -34,8 +34,8 @@ namespace mrock::symbolic_operators {
  * Takes a list of \c OperatorType as template arguments.
  * Removes any dagger from all operators with a type from the list.
  * Example:
- * \c PhaseSymmetry<OperatorType::SC,OperatorType::CDW removes the dagger from \c OperatorType::SC and \c
- * OperatorType::CDW operators.
+ * \c PhaseSymmetry<OperatorType::SC, OperatorType::CDW> removes the dagger from \c OperatorType::SC and
+ * \c OperatorType::CDW operators.
  *
  * @sa SpinSymmetry, InversionSymmetry, PhaseSymmetry
  */
@@ -81,7 +81,7 @@ struct InversionSymmetry : public WickSymmetry {
 
 /**
  * @class PhaseSymmetry
- * @brief A symmetry where <operator^+> = <operator>.
+ * @brief A symmetry imposing \f$\langle O^\dagger\rangle = \langle O\rangle\f$ for selected operator types.
  *
  * @tparam operators The operator types to which the symmetry applies.
  */

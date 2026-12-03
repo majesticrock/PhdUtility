@@ -12,14 +12,14 @@
 namespace mrock::symbolic_operators {
 /**
  * @enum Index
- * @brief Enumeration representing various symbolic indices.
+ * @brief Enumeration of Wick expectation-value operator types.
  *
  * The indices include:
- * - Number: <n> (0).
- * - CDW: <c_{k+Q}^+ c_k> (1).
- * - SC: <c_{-k down} c_{k up}> (2).
- * - Eta: <c_{-k-Q down} c_{k up}> (3).
- * - HoleNumber: <c c^+> = 1 - <n> (254)
+ * - Number: \f$\langle n \rangle\f$ (0).
+ * - CDW: \f$\langle c^\dagger_{k+Q} c_k\rangle\f$ (1).
+ * - SC: \f$\langle c_{-k,\downarrow} c_{k,\uparrow}\rangle\f$ (2).
+ * - Eta: \f$\langle c_{-k-Q,\downarrow} c_{k,\uparrow}\rangle\f$ (3).
+ * - HoleNumber: \f$\langle c c^\dagger\rangle = 1 - \langle n\rangle\f$ (254).
  * - Undefined: Represents an undefined type (255).
  */
 enum class OperatorType { Number = 0, CDW, SC, Eta, HoleNumber = 254, Undefined = 255 };
@@ -55,10 +55,10 @@ inline const std::map<OperatorType, std::string> wick_to_string = {{OperatorType
                                                                    {OperatorType::HoleNumber, "h"}};
 
 /**
- * @brief Overloads the stream insertion operator for the Index enum.
+ * @brief Writes an OperatorType using its Wick-operator notation.
  *
  * @param os The output stream.
- * @param index The OperatorType to insert into the stream.
+ * @param op The OperatorType to insert into the stream.
  * @return The output stream.
  */
 std::ostream& operator<<(std::ostream& os, const OperatorType op);

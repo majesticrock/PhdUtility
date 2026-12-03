@@ -89,16 +89,16 @@ struct WickOperator {
     Coefficient to_coefficient(const std::string& base) const;
 
     /**
-     * @brief The reverse of the to_coefficient method.
-     * The name scheme must be base_{(wick_to_string[this->type])}".
-     * The Momentum, dagger status, and indices are copied directly into the Coefficient object.
-     * Any symmetries are lost.
-     * If the name scheme could not be matched, the resulting WickOperator will have its type set to
-     * OperatorType::Undefined
-     * If the Coefficient depends on more than one Momentum, an exception will be thrown.
+     * @brief Constructs a WickOperator from a coefficient with the expected name scheme.
      *
+     * The coefficient name must be \c base_{(wick_to_string[type])}, with or without the underscore before the
+     * braces. Its momentum, dagger state, and indices are copied; coefficient symmetries cannot be recovered.
+     * If the name does not match a Wick-operator type, the returned operator has type
+     * \c OperatorType::Undefined. Throws if the coefficient does not have exactly one momentum.
+     *
+     * @param coeff The coefficient to convert.
      * @param base The base string to be used
-     * @return The resulting Coefficient object
+     * @return The resulting WickOperator.
      */
     static WickOperator from_coefficient(const Coefficient& coeff, const std::string& base);
 

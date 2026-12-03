@@ -29,7 +29,8 @@ WickTermCollector identify_wick_operators(const WickTerm& source,
  *
  * @param terms The vector of terms.
  * @param operator_templates The vector of Wick operator templates.
- * @return WickTermCollector The resulting terms of bilinear expectation values
+ * @param run_clean_up If true, cleans and combines the resulting Wick terms before returning.
+ * @return WickTermCollector The Wick terms produced from the input terms.
  */
 WickTermCollector wicks_theorem(const TermCollector& terms,
                                 const std::vector<WickOperatorTemplate>& operator_templates,

@@ -298,13 +298,13 @@ public:
     Term& multiply_from_the_right(const Term& other);
 
     /**
-     * @brief Multiplies this by rhs
+     * @brief Multiplies this term by \c rhs.
      * IMPOARTANT: The result will not be normal ordered! If you require
      * a normal ordered expression, please call normal_order!
      * Note, that doing so may create additional terms, and the result must therefore
      * be \c TermCollector and can therefore not return a reference to \c *this
      *
-     * @param other the other Term object.
+     * @param rhs The term to multiply by.
      * @return Reference to \c *this containing the result.
      */
     Term& operator*=(const Term& rhs);

@@ -8,11 +8,22 @@
 
 namespace mrock::symbolic_operators::experimental {
 
-// Represents a string of Wick-ordered (or normal-ordered) operators, e.g., :c^dagger c^dagger c c:
+/**
+ * @brief An ordered sequence of operators enclosed in Wick-ordering colons.
+ */
 struct WickOrderedExpression {
-    std::vector<Operator> operators;  ///< The operators in the Wick ordered expression.
+    std::vector<Operator> operators;  ///< Operators in their Wick-ordered sequence.
 
+    /**
+     * @brief Reverses the operator order and toggles each operator's dagger state in place.
+     * @return A reference to this expression after taking its Hermitian conjugate.
+     */
     WickOrderedExpression& hermitian_conjugate_inplace() noexcept;
+
+    /**
+     * @brief Returns a Hermitian-conjugated copy of this expression.
+     * @return The conjugated copy.
+     */
     WickOrderedExpression hermitian_conjugate() const noexcept;
 
     MROCK_VECTOR_WRAPPER_FILL_MEMBERS(Operator, operators);

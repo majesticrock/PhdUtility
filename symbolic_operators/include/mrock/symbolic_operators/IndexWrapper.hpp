@@ -95,7 +95,7 @@ Index& operator++(Index& index);
  * the original value prior to incrementing.
  *
  * @param index The Index value to increment.
- * @param unused A dummy int parameter to distinguish post-increment.
+ * The dummy \c int parameter distinguishes post-increment from pre-increment.
  * @return The original Index value before incrementing.
  */
 Index operator++(Index& index, int);
@@ -118,7 +118,7 @@ Index& operator--(Index& index);
  * the original value prior to decrementing.
  *
  * @param index The Index value to decrement.
- * @param unused A dummy int parameter to distinguish post-decrement.
+ * The dummy \c int parameter distinguishes post-decrement from pre-decrement.
  * @return The original Index value before decrementing.
  */
 Index operator--(Index& index, int);
@@ -243,10 +243,10 @@ struct IndexWrapper {
     inline std::strong_ordering operator<=>(const IndexWrapper& rhs) const = default;
 
     /**
-     * @brief Replaces all <target> with <replace_with>
+     * @brief Replaces every occurrence of \c target with \c replace_with.
      *
-     * @param target the Index to be replaced
-     * @param replace_with: the Index that should be inserted instead of <target>
+     * @param target The index to replace.
+     * @param replace_with The index to insert in its place.
      */
     void replace_index(Index target, Index replace_with);
 

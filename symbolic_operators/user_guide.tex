@@ -63,6 +63,7 @@
       SumContainer,
       SymbolicSum,
       Term,
+      TermCollector,
       TermLoader,
       WickOperator,
       WickOperatorTemplate,
@@ -72,6 +73,11 @@
       PhaseSymmetry,
       WickTerm,
       WickTermCollector,
+      WickOrderedExpression,
+      WickOrderedTerm,
+      WickOrderedCollector,
+      Num_Comparison,
+      SC_Comparison,
       bad_term_exception
     },
     emphstyle=\color{classcolor},
@@ -87,26 +93,53 @@
 \begin{document}
 \maketitle
 
-\section{Prerequistes}
+\section{Prerequisites}
 
-Valid installations of
+The library requires:
 \begin{itemize}
-  \item C++ 20 and a functioning compiler (tested with g++ 13.3.0 on WSL and g++ 11.5.0 on Red Hat)
-  \item (recommended) CMake 3.30 or newer (tested with version 3.31.8) \\ --- https://cmake.org/ \\ --- used for easy installation running of tests
-  \item (optional) boost (tested with version 1.78.0) \\ --- https://www.boost.org/ \\ --- used for serialization, saving, and reading the results. 
-  If one does not want to delegate these tasks to boost, one can of course implement it.
+  \item A C++20 compiler.
+  \item CMake 3.30 or newer.
+  \item Eigen3.
+  \item Boost with the \code{serialization} and \code{iostreams} components.
 \end{itemize}
+The symbolic-operators target links Boost as a build dependency. Boost serialization is also used by the serialization
+members described below.
+
+\section{Building and linking}
+
+From the repository root, configure and build only the symbolic-operators component and its tests with:
+\begin{lstlisting}[language=bash]
+cmake -S PhdUtility -B build \
+  -DMROCK_BUILD_SYMBOLIC_OPERATORS=ON \
+  -DMROCK_BUILD_UTILITY=OFF \
+  -DMROCK_BUILD_IEOM=OFF \
+  -DBUILD_TESTING=ON
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+\end{lstlisting}
+To install the configured project, run \code{cmake --install build --prefix <install-prefix>}. In a CMake consumer,
+link against the \code{mrock::symbolic_operators} target:
+\begin{lstlisting}
+target_link_libraries(app PRIVATE mrock::symbolic_operators)
+\end{lstlisting}
+Include headers from \path{mrock/symbolic_operators/}, for example \path{Term.hpp}. The executable example in
+\path{PhdUtility/symbolic_operators/tests/bcs.cpp} is built and run by the test commands above.
 
 \section{Overview}
 
-The \code{symbolic_operators} library serves as a lightweight utility for commuting the canonical creation and annihilation operators.
-The library supports both fermionic and bosonic types of operators.
-Additionally, if a higher-order expression, such as $c_1^\dagger c_2^\dagger c_3 c_4$, is given, the program can reduce its expectation value to products of bilinear expressions using Wick's theorem.
+The \code{symbolic_operators} library provides symbolic representations and algebra for canonical creation and
+annihilation operators. The standard \class{Term} workflow supports fermionic and bosonic operators. Given suitable
+\class{WickOperatorTemplate} objects, \code{wicks_theorem} expands operator strings into Wick contractions represented
+by \class{WickTerm} objects. The library does not evaluate coefficients or expectation values numerically; that
+evaluation is model-specific and is implemented by the caller in \code{tests/bcs.cpp}.
+
+An additional, separate API for explicitly Wick-ordered strings is available in the library's experimental
+namespace. Its current scope and limitations are described in the \emph{Experimental Wick-ordered operators} section.
 
 To keep this document short, we do not list or explain all functions here; instead, we only discuss the most important attributes and functions.
 Please view the source files themselves.
-Everything user-facing is defined in the namespace \code{mrock::symbolic_operators}.
-The namespace \code{mrock::symbolic_operators::detail} contains various functions that are used under the hood.
+Everything user-facing is defined in namespace \code{symbolic_operators} within \code{mrock}.
+The \code{detail} subnamespace contains functions used under the hood.
 Most functions of the classes are also intended to be used internally, though, if desired, they can be used by the user as well.
 
 \section{Overview of the classes}
@@ -123,8 +156,8 @@ The attributes are
   \item The multiplicity of the term, represented by \tokencode{\classlink{IntFractional} multiplicity}
   \item The list of coefficients, stored in \tokencode{std::vector<\classlink{Coefficient}> coefficients}
   \item The summation structure, stored in \tokencode{\classlink{SumContainer} sums}
-  \item The Kronecker deltas for momenta, stored in \tokencode{std::vector<\classlink{KroneckerDelta}<\classlink{Momentum}>{}> \detokenize{delta_momenta}}
-  \item The Kronecker deltas for indices, stored in \tokencode{std::vector<\classlink{KroneckerDelta}<\classlink{Index}>{}> \detokenize{delta_indices}}
+  \item The momentum Kronecker deltas, stored in \code{delta_momenta}
+  \item The index Kronecker deltas, stored in \code{delta_indices}
   \item The operators contained in the term are stored in \tokencode{std::vector<tOperatorType> operators}; if this vector is empty, the term is treated as the identity operator
 \end{itemize}
 
@@ -141,7 +174,8 @@ The attributes are
   \item The list of momenta, stored in \tokencode{\classlink{MomentumList} momenta}
   \item The index wrapper, stored in \tokencode{\classlink{IndexWrapper} indices}
   \item An optional custom symmetry callback, stored in \code{custom_symmetry}
-  \item Symmetry flags such as \code{inversion_symmetry}, \code{is_symmetrized_interaction}, \code{Q_changes_sign}, \code{is_real}, and \code{is_daggered}
+  \item Symmetry flags such as \code{inversion_symmetry}, \code{is_symmetrized_interaction},
+  \code{PI_changes_sign}, \code{is_real}, and \code{is_daggered}
 \end{itemize}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -157,7 +191,7 @@ The attributes are
   \item The numerator, stored in \code{numerator}
   \item The denominator, stored in \code{denominator}
 \end{itemize}
-\class{IntFractional} is a template specialization for \code{int}, i.e.,
+\class{IntFractional} is an alias for the \code{int} specialization of \class{Fractional}, i.e.,
 \begin{lstlisting}
   typedef Fractional<int> IntFractional;
 \end{lstlisting}
@@ -299,6 +333,13 @@ Therefore, there are many ways to initialize such an object.
 See the source file for a list of them.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{TermCollector}
+\label{class:TermCollector}
+
+\class{TermCollector} stores a sum of \class{Term} objects. It provides arithmetic operations, normal ordering, and
+cleanup of the resulting terms. Commutators of terms or collectors return a \class{TermCollector}.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{TermLoader}
 \label{class:TermLoader}
 
@@ -350,15 +391,18 @@ The library already provides concrete implementations such as \class{SpinSymmetr
 
 \subsubsection{PhaseSymmetry}
 \label{class:PhaseSymmetry}
-\class{PhaseSymmetry} removes the dagger from operators of selected \class{OperatorType} values, making the corresponding expectation values real or phase-symmetric.
+\class{PhaseSymmetry} clears the dagger flag for selected \class{OperatorType} values, identifying daggered and
+undaggered expectation values as equivalent. Use it only when that phase/reality relation is valid for the reference
+state and model.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{WickTerm}
 \label{class:WickTerm}
 
 This class inherits publicly from \class{AbstractTerm} and specifies the template as \class{WickOperator}.
-\class{Term} is used to represent a string of expectation values, represented via \class{WickOperator} objects.
-The main additional attribute is \code{temporary_operators}, which is used internally to transform a string of \class{Operator} objects into \class{WickOperator} objects.
+\class{WickTerm} represents a product of expectation values using \class{WickOperator} objects.
+The main additional attribute is \code{temporary_operators}, used internally while converting ordinary
+\class{Operator} objects into \class{WickOperator} objects.
 Objects of this class are usually not created by the user directly, but obtained as a result of the \code{wicks_theorem} function.
 The attributes are
 \begin{itemize}
@@ -385,116 +429,121 @@ It stores the offending term and can therefore be used to provide detailed diagn
 
 \section{Example workflow}
 
-The file \code{tests/bcs.cpp} demonstrates a complete workflow for using the library in a realistic setting.
-It builds a simple BCS-like Hamiltonian, applies Wick's theorem to the resulting operator strings, and then evaluates the resulting expressions numerically.
-The example is intentionally compact, but it exercises most of the library's important building blocks.
+The executable example in \code{PhdUtility/symbolic_operators/tests/bcs.cpp} demonstrates the full standard workflow:
+it defines a Hamiltonian, computes commutators, applies Wick's theorem, simplifies terms using model symmetries, and
+evaluates the result with model-specific numerical functions.
 
-The workflow can be summarized as follows.
-
+The essential steps are:
 \begin{enumerate}
-  \item Define symbolic operator strings with \class{Term}.
-    \class{Term} is used to encode the symbolic structure of the Hamiltonian.
-    The first term represents a bilinear hopping contribution, and the second one encodes the pairing interaction with a coefficient \code{g(K,P)}.
-    The sums over momenta and spin are stored in \class{SumContainer}, while the actual operator sequence is stored in the term's operator vector.
-    \begin{lstlisting}
-const Term H_Kin(1,
-    Coefficient("\\epsilon", Momentum('K')),
-    SumContainer{ MomentumSum({ 'K' }), Index::Sigma },
-    std::vector<Operator>({
-        Operator('K', 1, false, Index::Sigma, true),
-        Operator('K', 1, false, Index::Sigma, false)
-    }));
-
-const Term H_Ph(-1,
-    Coefficient::RealInversionSymmetric("g",
-        MomentumList({ 'K', 'P' }),
-        std::function<void(Coefficient&)>([](Coefficient& coeff) {
-            coeff.momenta.sort();
-        })),
-    SumContainer{ MomentumSum({ 'P', 'K' }) },
-    std::vector<Operator>({
-        c_k_dagger.with_momentum('K'),
-        c_minus_k_dagger.with_momentum('K'),
-        c_minus_k.with_momentum('P'),
-        c_k.with_momentum('P')
-    }));
-    \end{lstlisting}
-
-  \item Define the contraction patterns that Wick's theorem should recognize.
-    The example uses two templates: one for number operators of the form $c_{k\sigma}^{\dagger} c_{k\sigma}$ 
-    \begin{lstlisting}
-    WickOperatorTemplate{
-        {IndexComparison{true}},
-        Momentum(),
-        OperatorType::Number
-    }
-    \end{lstlisting}
-    and one for pair operators of the form $c_{k\uparrow}^{\dagger} c_{-k\downarrow}^{\dagger}$ and $c_{-k\downarrow} c_{k\uparrow}$.
-    \begin{lstlisting}
-    WickOperatorTemplate{
-        {IndexComparison{false, Index::SpinUp, Index::SpinDown}},
-        Momentum(),
-        OperatorType::SC
-    }
-    \end{lstlisting}
-    These templates are passed to \code{wicks_theorem}.
-
-\item Evaluate the desired expression (e.g., a commutator), and clean up the result
-\begin{lstlisting}
-TermCollector commutator_result = commutator(H, right);
-commutator_result.clean_up();
-
-TermCollector eight_T = TermCollector{H_Ph * H_Ph};
-eight_T.normal_order();
-eight_T.clean_up();
-\end{lstlisting}
-    Note that \code{commutator} returns a normal ordered result, but using the operator overload \code{operator*} does not.
-    Hence, \code{normal_order} must be called in the second example.
-
-  \item Transform the resulting expression into \class{WickTerm} objects via
-\begin{lstlisting}
-WickTermCollector commutator_wicks = wicks_theorem(commutator_result, templates);
+  \item Build \class{Operator} objects and combine them into \class{Term} objects. A \class{Term} stores one operator
+  string, its coefficients, sums, and any Kronecker deltas. Use a \class{TermCollector} for a sum of terms.
+  \item Define the contractions to recognize with \class{WickOperatorTemplate}. For example, a zero-momentum number
+  contraction with matching indices can be described by
+  \begin{lstlisting}
+const std::vector<WickOperatorTemplate> templates{
+    WickOperatorTemplate{{Num_Comparison}, Momentum(), OperatorType::Number}
+};
+  \end{lstlisting}
+  A template specifies index constraints, the required momentum difference, and the resulting operator type.
+  Supply the templates to \code{wicks_theorem}.
+  \item Compute an expression. The \code{commutator} functions return a normally ordered \class{TermCollector};
+  call \code{clean_up} to resolve deltas, canonicalize sums, combine equal terms, and remove zero terms. Ordinary
+  multiplication with \code{operator*} does not normal-order the product, so call \code{normal_order} before
+  \code{clean_up} when normal ordering is required. For example, given \class{Term} objects \code{left} and
+  \code{right}:
+  \begin{lstlisting}
+TermCollector product{left * right};
+product.normal_order();
+product.clean_up();
+  \end{lstlisting}
+  \item Apply Wick's theorem and clean the output:
+  \begin{lstlisting}
+WickTermCollector wicks = wicks_theorem(product, templates);
 wicks.clean_up();
-\end{lstlisting}
-    The result is typically messy, and should be cleaned up by calling \code{clean_up}.
-    However, the function can do more, if symmetries are known.
-    Those can be applied via the child classes of \class{WickSymmetry}.
-    Our example adds spin symmetry (expectation values are independent of spin), inversion symmetry (expectation values at $-k$ are the same as at $k$), and a phase symmetry for the superconducting pair channel (the expectation values of the pair-creation and annihilation operators are real).
-    This reduces the set of equivalent terms and makes the symbolic output more compact.
-    \begin{lstlisting}
-std::vector<std::unique_ptr<WickSymmetry>> symmetries;
-symmetries.push_back(std::make_unique<SpinSymmetry>());
-symmetries.push_back(std::make_unique<InversionSymmetry>());
-symmetries.push_back(std::make_unique<PhaseSymmetry<OperatorType::SC>>());
-    \end{lstlisting}
-    After the definitions above, we can instead use
-    \begin{lstlisting}
-WickTermCollector wicks = wicks_theorem(H, templates);
-wicks.clean_up(symmetries);
-    \end{lstlisting}
-
-  \item Evaluate the resulting expressions numerically.
-    After the Wick expansion is computed, the example converts the symbolic result into numerical values by assigning momentum values to the summation variables and evaluating the coefficients and contraction operators.
-    Doing so can be done in multiple ways.
-    One example is shown below.
-    Note that this example is kept rather general.
-    If the specifics of the problem are known, one can often heavily abuse them to reduce computational costs.
-    \begin{lstlisting}
-double evaluate_momentum(const Momentum& expression, const std::map<...>& momentum_map) {
-    double value{};
-    for (const MomentumSymbol& momentum : expression) {
-        value += momentum.factor * momentum_map.at(momentum.name);
-    }
-    if (expression.add_PI) {
-        value += std::numbers::pi;
-    }
-    return value;
-}
-
-double evaluate_coefficients(...){ ... }
-double evaluate_wick_operators(...){ ... }
-    \end{lstlisting}
+  \end{lstlisting}
+  Symmetry-aware cleanup is optional; use it only when the corresponding symmetry is valid for the reference state
+  and model.
+  \item Evaluate the result if needed. The library provides symbolic terms, not a general numerical evaluator. The
+  caller must assign momenta, evaluate coefficients and expectation values for the chosen state, and perform any
+  sums. The numerical evaluator in \code{tests/bcs.cpp} is an example of this model-specific step.
 \end{enumerate}
+
+\section{Experimental Wick-ordered operators}
+\label{sec:experimental-wick-ordering}
+
+The experimental API is separate from the standard \class{WickTerm} workflow and is declared in the
+\path{mrock::symbolic_operators::experimental} namespace. It represents a term as a product of expectation-value operators and
+an explicitly Wick-ordered operator string. For example, a contribution can be written as
+\[
+  \langle n_p\rangle :c^\dagger_{k\uparrow} c^\dagger_{q\downarrow}
+  c_{q\downarrow} c_{k\uparrow}: .
+\]
+\class{WickOrderedTerm} stores the Wick-ordered string in \code{wick_expression}; its inherited \code{operators}
+vector stores the expectation-value operators. A \class{WickOrderedCollector} stores a sum of these terms.
+
+\paragraph{Scope and status.}
+This API is experimental and less extensive than the standard term and Wick-contraction APIs. As of this writing, it
+has only been tested and used with a Fermi-sea reference state. Do not assume its results are valid for other reference
+states without independent validation. The ordering routine requires fermionic operators; the experimental
+Wick-ordered path is not a general bosonic normal-ordering implementation.
+
+\subsection{WickOrderedExpression}
+\label{class:WickOrderedExpression}
+
+\class{WickOrderedExpression} stores the sequence of ordinary \class{Operator} objects inside a pair of Wick-ordering
+delimiters, for example \code{:c^\dagger c^\dagger c c:}. It provides in-place and copy-returning Hermitian
+conjugation.
+
+\subsection{WickOrderedTerm}
+\label{class:WickOrderedTerm}
+
+\class{WickOrderedTerm} combines a \class{WickOrderedExpression} with its coefficients, sums, deltas, and
+expectation-value \class{WickOperator} objects. The experimental decomposition and product routines return these
+terms inside a \class{WickOrderedCollector}.
+
+\subsection{WickOrderedCollector}
+\label{class:WickOrderedCollector}
+
+\class{WickOrderedCollector} stores a sum of \class{WickOrderedTerm} objects. Use
+\code{clean_wick_ordered_terms} to resolve constraints and combine equivalent terms.
+
+\paragraph{Decomposing a term.}
+As in the standard workflow, provide templates that encode the contractions valid for the reference state. The
+following example uses a number contraction and decomposes a quartic string:
+\begin{lstlisting}
+#include <mrock/symbolic_operators/experimental/WickOrderedCollector.hpp>
+
+using namespace mrock::symbolic_operators;
+using namespace mrock::symbolic_operators::experimental;
+
+const Momentum k('k');
+const Momentum p('p');
+const Operator c_k_dagger(k, Index::SpinUp, true);
+const Operator c_p_dagger(p, Index::SpinUp, true);
+const Operator c_p(p, Index::SpinUp, false);
+const Operator c_k(k, Index::SpinUp, false);
+const Term quartic(1, std::vector<Operator>{c_k_dagger, c_p_dagger, c_p, c_k});
+
+const std::vector<WickOperatorTemplate> templates{
+    WickOperatorTemplate{{Num_Comparison}, Momentum(), OperatorType::Number}
+};
+WickOrderedCollector result = wick_decompose(quartic, templates);
+clean_wick_ordered_terms(result);
+\end{lstlisting}
+\code{wick_decompose} keeps the uncontracted Wick-ordered string and adds contractions permitted by the templates.
+\code{clean_wick_ordered_terms} resolves deltas, orders the Wick expression, removes invalid terms, and combines
+equivalent terms. The operation is symbolic: evaluate any remaining expectation values and coefficients separately.
+
+\paragraph{Products and commutators.}
+The experimental API also provides \code{multiply} and \code{commutator} overloads for
+\class{WickOrderedTerm} and \class{WickOrderedCollector}. These functions accept the same kind of templates and
+include contractions between the two factors. The tests \path{tests/wick_ordered.cpp}, \path{tests/wick_ordered_multiple_indices.cpp}, and
+\path{tests/wick_ordered_multiply.cpp} show further examples,
+including index matching, fermionic signs, and cross-contractions.
+
+\paragraph{Converting back.}
+\code{WickOrderedTerm::to_term(base)} converts the Wick expression to an ordinary \class{Term} and encodes each
+expectation-value operator as a coefficient whose name uses \code{base}. It does not evaluate those coefficients.
 
 
 \end{document}

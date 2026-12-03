@@ -1,48 +1,66 @@
 # symbolic_operators
 
-`symbolic_operators` is a lightweight C++20 library for symbolic manipulation of canonical creation and annihilation operators. 
-
-It supports both fermionic and bosonic operators and can reduce higher-order expectation values to bilinear products using Wick’s theorem. 
+`symbolic_operators` is a C++20 library for symbolic manipulation of canonical creation and annihilation operators.
+The standard API supports fermionic and bosonic operators and can expand higher-order expressions into Wick
+contractions.
 
 ## Requirements
 
-Required dependencies are a C++20 compiler and a functioning build environment. 
+Building the library requires:
 
-CMake 3.30 or newer is recommended for easier installation and running tests. 
+- A C++20 compiler.
+- CMake 3.30 or newer.
+- Eigen3.
+- Boost with the `serialization` and `iostreams` components.
 
-Boost is optional and can be used for serialization, saving, and reading results. 
+Boost is a required build dependency, not an optional feature.
 
-## Basic Usage
+## Build and test
 
-User-facing functionality is defined in the namespace `mrock::symbolic_operators`. 
+From the repository root, configure and build the symbolic-operators component and its tests:
 
-Typical workflows create symbolic expressions with `Term`, manipulate them with functions such as `commutator`, `normal_order`, and `clean_up`, and then apply `wicks_theorem` to obtain `WickTerm` objects. 
-
-```cpp
-TermCollector commutator_result = commutator(H, right);
-commutator_result.clean_up();
-
-WickTermCollector wicks = wicks_theorem(commutator_result, templates);
-wicks.clean_up();
+```bash
+cmake -S PhdUtility -B build \
+  -DMROCK_BUILD_SYMBOLIC_OPERATORS=ON \
+  -DMROCK_BUILD_UTILITY=OFF \
+  -DMROCK_BUILD_IEOM=OFF \
+  -DBUILD_TESTING=ON
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
 ```
 
-## Main Classes
+To install the configured project, run `cmake --install build --prefix <install-prefix>`. CMake consumers link
+against `mrock::symbolic_operators` and include headers from `mrock/symbolic_operators/`.
 
-- `Term`: represents symbolic strings of creation and annihilation operators. 
-- `Operator`: represents a single fermionic or bosonic creation or annihilation operator. 
-- `Coefficient`: represents symbolic coefficients such as hopping amplitudes or interactions. 
-- `Momentum`, `MomentumSymbol`, and `MomentumList`: provide symbolic momentum algebra. 
-- `SumContainer` and `SymbolicSum`: store symbolic momentum and index sums. 
-- `WickOperatorTemplate`: defines contraction patterns recognized by Wick’s theorem. 
-- `WickTerm` and `WickTermCollector`: store Wick-expanded expressions and collections of such terms. 
-- `WickSymmetry`: base class for simplifying Wick-expanded expressions using symmetries such as spin, inversion, or phase symmetry. 
+## Basic usage
 
-## Example Workflow
+User-facing functionality is defined in `mrock::symbolic_operators`. A typical workflow creates `Term` objects,
+computes expressions such as commutators, and applies Wick's theorem using `WickOperatorTemplate` objects:
 
-A compact BCS-style example is available in `tests/bcs.cpp`. 
+```cpp
+// Given H, right, and templates:
+TermCollector result = commutator(H, right);
+result.clean_up();
 
-The example builds a Hamiltonian, computes symbolic expressions such as commutators, applies Wick’s theorem, simplifies the result with symmetries, and evaluates the expressions numerically. 
+WickTermCollector contractions = wicks_theorem(result, templates);
+contractions.clean_up();
+```
 
-## More Information
+Commutators return normally ordered terms. Multiplication with `operator*` does not normal-order the product; when
+needed, call `normal_order()` before `clean_up()`. The library produces symbolic expressions, not a general numerical
+evaluator. Evaluating coefficients, expectation values, and sums is model-specific and remains the caller's
+responsibility.
 
-For the complete API overview, class attributes, Wick-contraction setup, symmetry handling, and the full example workflow, see `SymbolicOperators_User_Guide.pdf`. 
+## Experimental Wick-ordered operators
+
+The separate API in `mrock::symbolic_operators::experimental` represents explicitly Wick-ordered strings such as
+`:c^\dagger c^\dagger c c:` alongside their expectation-value operators. It includes decomposition, multiplication,
+commutators, and cleanup operations. This API is experimental: it has only been tested and used with a Fermi-sea
+reference state, and its ordering routines require fermionic operators. Validate it independently before using it
+with other reference states; it is not a general bosonic normal-ordering implementation.
+
+## Examples and further information
+
+- [`tests/bcs.cpp`](tests/bcs.cpp) demonstrates the standard workflow, including model-specific evaluation.
+- The [user guide](SymbolicOperators_User_Guide.pdf) covers the API, Wick-contraction setup, symmetry handling, and
+  the experimental Wick-ordered API.

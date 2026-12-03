@@ -32,16 +32,16 @@ struct TermCollector : public AbstractCollector<Term> {
     MROCK_FORWARD_ASSIGNMENT(TermCollector, terms);
 
     /**
-     * @brief Normal orders the terms by using the canoncical (anti-)commutation relations
-     * The result is stored in the input vector.
-     * A simple example is
-     * \f$ b b^\dagger = 1 \pm b^\dagger b \f$, where the + applies to bosons and the minus to fermions.
-     * @param terms The terms to normal order.
+     * @brief Normal-orders every term in the collector using the canonical (anti-)commutation relations.
+     *
+     * The collector is modified in place. Reordering annihilation and creation operators can generate additional
+     * terms; for example, \f$ b b^\dagger = 1 \pm b^\dagger b \f$, with the plus sign for bosons and the minus
+     * sign for fermions.
      */
     void normal_order();
 
     /**
-     * @brief Sorts the terms, adds identical ones together and removes those that are equal to 0.
+     * @brief Resolves deltas, canonicalizes and sorts terms, combines duplicates, and removes zero terms.
      */
     void clean_up();
 
@@ -56,7 +56,7 @@ struct TermCollector : public AbstractCollector<Term> {
      * a normal ordered expression, please call normal_order!
      *
      * @param other the other TermCollector object.
-     * @return Reference to \c *this containing the result.
+     * @return Reference to \c *this containing the product.
      */
     TermCollector& multiply_from_the_left(const TermCollector& other);
 
@@ -66,7 +66,7 @@ struct TermCollector : public AbstractCollector<Term> {
      * a normal ordered expression, please call normal_order!
      *
      * @param other the other TermCollector object.
-     * @return Reference to \c *this containing the result.
+     * @return Reference to \c *this containing the product.
      */
     TermCollector& multiply_from_the_right(const TermCollector& other);
 
@@ -88,7 +88,7 @@ struct TermCollector : public AbstractCollector<Term> {
     /**
      * @brief Subtracts the right-hand side terms from the left-hand side terms.
      *
-     * @param other The right-hand side terms to add.
+     * @param other The right-hand side terms to subtract.
      * @return A reference to the modified left-hand side terms in \c *this.
      */
     TermCollector& operator-=(const TermCollector& other);
@@ -96,7 +96,7 @@ struct TermCollector : public AbstractCollector<Term> {
     /**
      * @brief Multiplies the left-hand side term vector by the right-hand side term vector.
      *
-     * @param other The right-hand side terms to add.
+     * @param other The right-hand side terms to multiply by.
      * @return A reference to the modified left-hand side terms in \c *this.
      */
     TermCollector& operator*=(const TermCollector& other);

@@ -115,9 +115,9 @@ struct Coefficient {
 
     /**
      * @brief Generates a real and inversion symmetric coefficient.
-     * @param _name The name of the coefficient.
-     * @param _momenta The list of momenta.
-     * @param _custom_symmetry Optional custom symmetry function.
+     * @param name The name of the coefficient.
+     * @param momenta The list of momenta.
+     * @param custom_symmetry Optional custom symmetry function.
      * @return A real and inversion symmetric Coefficient.
      */
     static Coefficient RealInversionSymmetric(
