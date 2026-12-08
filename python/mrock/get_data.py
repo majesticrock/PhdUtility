@@ -285,7 +285,10 @@ class DataLoader:
                 else:
                     cond = f"/{condition}/"
                 all_files = [file for file in all_files if cond in file]
-        return pd.concat([self.load_panda_file(file) for file in all_files], ignore_index=True, axis=1).T.convert_dtypes()
+        loaded_data = [self.load_panda_file(file) for file in all_files]
+        if not loaded_data:
+            raise ValueError("No objects to concatenate")
+        return pd.DataFrame([data.to_dict() for data in loaded_data]).convert_dtypes()
 
     def load_pickle(self, model, subdir, file):
         """Load a pickle file from a model-specific data directory.
